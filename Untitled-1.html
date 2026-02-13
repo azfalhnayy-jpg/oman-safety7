@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>موقع الصحة والسلامة المهنية</title>
+
+<style>
+body{margin:0;font-family:Tahoma;background:#eef2f7;}
+header{background:linear-gradient(90deg,#0b3d91,#1456c3);color:white;padding:25px;text-align:center;}
+nav{background:#08306b;text-align:center;padding:10px;}
+nav button{background:white;border:none;padding:8px 15px;border-radius:6px;cursor:pointer;font-weight:bold;}
+.container{width:90%;margin:auto;padding:40px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;}
+.card{background:white;border-radius:12px;padding:20px;box-shadow:0 5px 15px rgba(0,0,0,0.08);cursor:pointer;transition:0.3s;text-align:center;}
+.card:hover{transform:translateY(-6px);}
+.card img{width:100%;height:150px;object-fit:cover;border-radius:8px;margin-bottom:10px;}
+.card h3{color:#0b3d91;}
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);}
+.modal-content{background:white;margin:5% auto;padding:25px;width:90%;max-width:650px;border-radius:12px;position:relative;}
+.close{position:absolute;left:15px;top:10px;font-size:22px;cursor:pointer;color:red;}
+.admin-panel{display:none;padding:30px;background:white;width:90%;margin:30px auto;border-radius:12px;box-shadow:0 5px 20px rgba(0,0,0,0.1);}
+input, textarea{width:100%;padding:10px;margin:8px 0;border-radius:6px;border:1px solid #ccc;}
+button{padding:8px 15px;border:none;border-radius:6px;cursor:pointer;}
+.btn-primary{background:#0b3d91;color:white;}
+.btn-danger{background:red;color:white;}
+footer{background:#0b3d91;color:white;text-align:center;padding:15px;margin-top:40px;}
+.preview-img{width:100%;max-height:200px;object-fit:cover;margin-top:10px;border-radius:8px;}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>موقع الصحة والسلامة المهنية</h1>
+<p>نشر ثقافة السلامة في بيئة العمل</p>
+</header>
+
+<nav>
+<button onclick="showAdminLogin()">لوحة الإدارة</button>
+</nav>
+
+<div class="container" id="cards"></div>
+
+<!-- عرض -->
+<div class="modal" id="modal">
+<div class="modal-content">
+<span class="close" onclick="closeModal()">×</span>
+<div id="modal-body"></div>
+</div>
+</div>
+
+<!-- تسجيل دخول -->
+<div class="modal" id="adminLogin">
+<div class="modal-content">
+<h3>دخول الإدارة</h3>
+<input type="password" id="adminPass" placeholder="ادخل كلمة المرور">
+<button class="btn-primary" onclick="loginAdmin()">دخول</button>
+</div>
+</div>
+
+<!-- لوحة التحكم -->
+<div class="admin-panel" id="adminPanel">
+<h2>لوحة التحكم</h2>
+
+<input type="text" id="title" placeholder="عنوان القسم">
+<textarea id="content" rows="4" placeholder="محتوى القسم"></textarea>
+
+<input type="file" id="imageInput" accept="image/*">
+<img id="preview" class="preview-img" style="display:none;">
+
+<button class="btn-primary" onclick="saveCard()">حفظ</button>
+<button onclick="clearForm()">إلغاء</button>
+
+<hr>
+<h3>الأقسام الحالية</h3>
+<div id="adminCards"></div>
+
+<button class="btn-danger" onclick="logout()">تسجيل خروج</button>
+</div>
+
+<footer>
+جميع الحقوق محفوظة © 2026
+</footer>
+
+<script>
+
+let cards = JSON.parse(localStorage.getItem("cards")) || [];
+let editIndex = null;
+let imageData = "";
+
+function saveToStorage(){
+localStorage.setItem("cards",JSON.stringify(cards));
+renderCards();
+renderAdminCards();
+}
+
+function renderCards(){
+let container=document.getElementById("cards");
+container.innerHTML="";
+cards.forEach((card,i)=>{
+container.innerHTML+=`
+<div class="card" onclick="openModal(${i})">
+${card.image ? `<img src="${card.image}">` : ""}
+<h3>${card.title}</h3>
+<p>اضغط لعرض التفاصيل</p>
+</div>`;
+});
+}
+
+function openModal(i){
+document.getElementById("modal-body").innerHTML=
+`
+<h2>${cards[i].title}</h2>
+${cards[i].image ? `<img src="${cards[i].image}" style="width:100%;border-radius:8px;margin:10px 0;">` : ""}
+<p>${cards[i].content}</p>
+`;
+document.getElementById("modal").style.display="block";
+}
+
+function closeModal(){
+document.getElementById("modal").style.display="none";
+}
+
+function showAdminLogin(){
+document.getElementById("adminLogin").style.display="block";
+}
+
+function loginAdmin(){
+let pass=document.getElementById("adminPass").value;
+if(pass==="admin123"){
+document.getElementById("adminLogin").style.display="none";
+document.getElementById("adminPanel").style.display="block";
+renderAdminCards();
+}else{
+alert("كلمة المرور غير صحيحة");
+}
+}
+
+document.getElementById("imageInput").addEventListener("change",function(){
+let file=this.files[0];
+let reader=new FileReader();
+reader.onload=function(e){
+imageData=e.target.result;
+document.getElementById("preview").src=imageData;
+document.getElementById("preview").style.display="block";
+}
+if(file){reader.readAsDataURL(file);}
+});
+
+function saveCard(){
+let title=document.getElementById("title").value;
+let content=document.getElementById("content").value;
+
+if(!title || !content){
+alert("يرجى تعبئة جميع الحقول");
+return;
+}
+
+if(editIndex===null){
+cards.push({title,content,image:imageData});
+}else{
+cards[editIndex]={title,content,image:imageData || cards[editIndex].image};
+editIndex=null;
+}
+
+clearForm();
+saveToStorage();
+}
+
+function renderAdminCards(){
+let div=document.getElementById("adminCards");
+div.innerHTML="";
+cards.forEach((card,i)=>{
+div.innerHTML+=`
+<p>
+<b>${card.title}</b>
+<button onclick="editCard(${i})">تعديل</button>
+<button class="btn-danger" onclick="deleteCard(${i})">حذف</button>
+</p>`;
+});
+}
+
+function editCard(i){
+document.getElementById("title").value=cards[i].title;
+document.getElementById("content").value=cards[i].content;
+imageData=cards[i].image || "";
+if(imageData){
+document.getElementById("preview").src=imageData;
+document.getElementById("preview").style.display="block";
+}
+editIndex=i;
+}
+
+function deleteCard(i){
+cards.splice(i,1);
+saveToStorage();
+}
+
+function clearForm(){
+document.getElementById("title").value="";
+document.getElementById("content").value="";
+document.getElementById("imageInput").value="";
+document.getElementById("preview").style.display="none";
+imageData="";
+editIndex=null;
+}
+
+function logout(){
+document.getElementById("adminPanel").style.display="none";
+}
+
+renderCards();
+
+</script>
+
+</body>
+</html>
